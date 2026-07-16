@@ -1,0 +1,10 @@
+AARRR SUMMARY
+============================================================
+Acquisition - New users acquired in window: 4973
+Activation - Product-view -> Add-to-cart rate: 35.4%
+Retention - Avg week-over-week returning rate: 29.9%
+North Star - Repeat purchase rate (>=2 distinct purchase weeks): 9.43%
+Referral - Share of sessions: 10.06% | conv 6.38% vs non-referral 6.23%
+Revenue - AOV: Rs.1653.9 | Total revenue in window: Rs.4,872,386
+
+Biggest single-stage drop-off: Product View -> Add to Cart (35.4% carry-through)

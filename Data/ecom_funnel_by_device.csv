@@ -1,0 +1,4 @@
+device,visited,viewed_product,added_to_cart,started_checkout,purchased,session_to_purchase_pct,cart_to_checkout_pct,checkout_to_purchase_pct
+Mobile Web,14122,10482,3770,1539,905,6.41,40.82,58.8
+Mobile App,25873,18819,6576,2740,1611,6.23,41.67,58.8
+Desktop,7207,5179,1860,753,430,5.97,40.48,57.1

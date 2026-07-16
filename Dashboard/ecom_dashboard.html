@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Myntra-style Growth & Funnel Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#0f1720; --panel:#17212c; --text:#e8edf2; --muted:#93a3b3; --accent:#3ecf8e; --accent2:#4f8ff7; --warn:#f0a63a; --border:#26323f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 28px; border-bottom:1px solid var(--border); }
+  header h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:var(--muted); font-size:13px; }
+  .tabs { display:flex; gap:8px; padding: 14px 28px 0; }
+  .tab { padding:8px 16px; border-radius:8px 8px 0 0; background:var(--panel); border:1px solid var(--border); border-bottom:none; cursor:pointer; font-size:13px; color:var(--muted); }
+  .tab.active { color:var(--text); background:#1c2833; }
+  .view { padding: 20px 28px; display:none; }
+  .view.active { display:block; }
+  .filters { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .filters select { padding:6px 10px; border-radius:6px; border:1px solid var(--border); background:#0d151d; color:var(--text); font-size:13px; }
+  .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .kpi .label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .kpi .value { font-size:20px; font-weight:700; margin-top:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .card h4 { margin:0 0 10px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:600; }
+  .funnel-bar { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .funnel-bar .stagelabel { width:130px; font-size:12px; color:var(--muted); }
+  .funnel-bar .barwrap { flex:1; background:#0d151d; border-radius:6px; overflow:hidden; height:26px; position:relative;}
+  .funnel-bar .barfill { background:linear-gradient(90deg, var(--accent2), var(--accent)); height:100%; display:flex; align-items:center; padding-left:8px; font-size:11.5px; color:#0b1116; font-weight:600; }
+  .funnel-bar .pct { width:110px; font-size:11.5px; color:var(--muted); text-align:right; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:100px; font-size:12px; font-weight:600; }
+  .pill.ship { background:#1c2b23; color:var(--accent); }
+  .badge-sig { color:var(--accent); font-weight:700; }
+  footer { padding:16px 28px; color:var(--muted); font-size:11px; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Myntra-style Growth &amp; Funnel Analytics</h1>
+  <p>Synthetic session-level dataset (session &rarr; view &rarr; cart &rarr; checkout &rarr; purchase). AARRR framing, RICE-prioritized hypotheses, and a live A/B test read-out. No ML - all rates, tests, and confidence intervals are computed directly from the data.</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-view="funnel">Funnel &amp; Segments</div>
+  <div class="tab" data-view="abtest">A/B Test Results</div>
+</div>
+
+<div class="view active" id="view-funnel">
+  <div class="filters">
+    <select id="segDim">
+      <option value="overall">Overall</option>
+      <option value="device">By Device</option>
+      <option value="region">By Region</option>
+      <option value="user_type">By User Type</option>
+      <option value="channel">By Channel</option>
+    </select>
+    <select id="segValue" style="display:none;"></select>
+  </div>
+
+  <div class="kpis" id="funnelKpis"></div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <h4>Funnel: Visit &rarr; Product View &rarr; Add to Cart &rarr; Checkout Start &rarr; Purchase</h4>
+    <div id="funnelBars"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>Session-to-Purchase Rate by Segment</h4>
+      <canvas id="chartSegConv" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h4>Where Users Drop: Cart&rarr;Checkout vs Checkout&rarr;Purchase, by Segment</h4>
+      <canvas id="chartSegDrop" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="view-abtest">
+  <div class="kpis" id="abKpis"></div>
+  <div class="grid2">
+    <div class="card">
+      <h4>Cart &rarr; Checkout-Start Conversion: Control vs. Treatment (with 95% CI on the lift)</h4>
+      <canvas id="chartAB" height="240"></canvas>
+    </div>
+    <div class="card">
+      <h4>Guardrail Metrics</h4>
+      <table>
+        <thead><tr><th>Guardrail</th><th>Control</th><th>Treatment</th><th>p-value</th><th>Status</th></tr></thead>
+        <tbody id="guardrailTable"></tbody>
+      </table>
+      <div style="margin-top:16px;">
+        <h4 style="margin-bottom:6px;">Recommendation</h4>
+        <span class="pill ship" id="recPill">SHIP</span>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px;" id="recText"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Primary metric: cart-to-checkout-start conversion rate. Two-proportion z-test, alpha = 0.05, two-sided. Sample size (4,267/arm) sized for 80% power to detect a +3pp absolute lift.
+</footer>
+
+<script>
+const DATA = {"overall_funnel": [{"stage": "Visit", "users": 47202, "pct_of_previous_stage": 100.0, "pct_of_total": 100.0}, {"stage": "Product View", "users": 34480, "pct_of_previous_stage": 73.05, "pct_of_total": 73.05}, {"stage": "Add to Cart", "users": 12206, "pct_of_previous_stage": 35.4, "pct_of_total": 25.86}, {"stage": "Checkout Start", "users": 5032, "pct_of_previous_stage": 41.23, "pct_of_total": 10.66}, {"stage": "Purchase", "users": 2946, "pct_of_previous_stage": 58.55, "pct_of_total": 6.24}], "segments": {"device": [{"device": "Mobile Web", "visited": 14122, "viewed_product": 10482, "added_to_cart": 3770, "started_checkout": 1539, "purchased": 905, "session_to_purchase_pct": 6.41, "cart_to_checkout_pct": 40.82, "checkout_to_purchase_pct": 58.8}, {"device": "Mobile App", "visited": 25873, "viewed_product": 18819, "added_to_cart": 6576, "started_checkout": 2740, "purchased": 1611, "session_to_purchase_pct": 6.23, "cart_to_checkout_pct": 41.67, "checkout_to_purchase_pct": 58.8}, {"device": "Desktop", "visited": 7207, "viewed_product": 5179, "added_to_cart": 1860, "started_checkout": 753, "purchased": 430, "session_to_purchase_pct": 5.97, "cart_to_checkout_pct": 40.48, "checkout_to_purchase_pct": 57.1}], "region": [{"region": "Chennai", "visited": 4031, "viewed_product": 2905, "added_to_cart": 1067, "started_checkout": 469, "purchased": 289, "session_to_purchase_pct": 7.17, "cart_to_checkout_pct": 43.96, "checkout_to_purchase_pct": 61.62}, {"region": "Pune", "visited": 4137, "viewed_product": 3012, "added_to_cart": 1078, "started_checkout": 454, "purchased": 272, "session_to_purchase_pct": 6.57, "cart_to_checkout_pct": 42.12, "checkout_to_purchase_pct": 59.91}, {"region": "Tier-2/3 Cities", "visited": 8560, "viewed_product": 6231, "added_to_cart": 2212, "started_checkout": 928, "purchased": 560, "session_to_purchase_pct": 6.54, "cart_to_checkout_pct": 41.95, "checkout_to_purchase_pct": 60.34}, {"region": "Bangalore", "visited": 6681, "viewed_product": 4897, "added_to_cart": 1763, "started_checkout": 715, "purchased": 423, "session_to_purchase_pct": 6.33, "cart_to_checkout_pct": 40.56, "checkout_to_purchase_pct": 59.16}, {"region": "Mumbai", "visited": 7306, "viewed_product": 5330, "added_to_cart": 1885, "started_checkout": 762, "purchased": 442, "session_to_purchase_pct": 6.05, "cart_to_checkout_pct": 40.42, "checkout_to_purchase_pct": 58.01}, {"region": "Kolkata", "visited": 4179, "viewed_product": 3066, "added_to_cart": 1062, "started_checkout": 438, "purchased": 248, "session_to_purchase_pct": 5.93, "cart_to_checkout_pct": 41.24, "checkout_to_purchase_pct": 56.62}, {"region": "Delhi NCR", "visited": 7557, "viewed_product": 5527, "added_to_cart": 1947, "started_checkout": 773, "purchased": 446, "session_to_purchase_pct": 5.9, "cart_to_checkout_pct": 39.7, "checkout_to_purchase_pct": 57.7}, {"region": "Hyderabad", "visited": 4751, "viewed_product": 3512, "added_to_cart": 1192, "started_checkout": 493, "purchased": 266, "session_to_purchase_pct": 5.6, "cart_to_checkout_pct": 41.36, "checkout_to_purchase_pct": 53.96}], "user_type": [{"user_type": "Returning", "visited": 40230, "viewed_product": 29450, "added_to_cart": 10438, "started_checkout": 4316, "purchased": 2519, "session_to_purchase_pct": 6.26, "cart_to_checkout_pct": 41.35, "checkout_to_purchase_pct": 58.36}, {"user_type": "New", "visited": 6972, "viewed_product": 5030, "added_to_cart": 1768, "started_checkout": 716, "purchased": 427, "session_to_purchase_pct": 6.12, "cart_to_checkout_pct": 40.5, "checkout_to_purchase_pct": 59.64}], "channel": [{"channel": "Direct", "visited": 6575, "viewed_product": 4871, "added_to_cart": 1733, "started_checkout": 729, "purchased": 450, "session_to_purchase_pct": 6.84, "cart_to_checkout_pct": 42.07, "checkout_to_purchase_pct": 61.73}, {"channel": "Referral", "visited": 4748, "viewed_product": 3468, "added_to_cart": 1229, "started_checkout": 522, "purchased": 303, "session_to_purchase_pct": 6.38, "cart_to_checkout_pct": 42.47, "checkout_to_purchase_pct": 58.05}, {"channel": "Push Notification", "visited": 3835, "viewed_product": 2792, "added_to_cart": 981, "started_checkout": 392, "purchased": 240, "session_to_purchase_pct": 6.26, "cart_to_checkout_pct": 39.96, "checkout_to_purchase_pct": 61.22}, {"channel": "Organic", "visited": 13247, "viewed_product": 9681, "added_to_cart": 3436, "started_checkout": 1404, "purchased": 816, "session_to_purchase_pct": 6.16, "cart_to_checkout_pct": 40.86, "checkout_to_purchase_pct": 58.12}, {"channel": "Paid Search", "visited": 10372, "viewed_product": 7576, "added_to_cart": 2688, "started_checkout": 1116, "purchased": 629, "session_to_purchase_pct": 6.06, "cart_to_checkout_pct": 41.52, "checkout_to_purchase_pct": 56.36}, {"channel": "Paid Social", "visited": 8425, "viewed_product": 6092, "added_to_cart": 2139, "started_checkout": 869, "purchased": 508, "session_to_purchase_pct": 6.03, "cart_to_checkout_pct": 40.63, "checkout_to_purchase_pct": 58.46}]}, "ab_test": {"control": {"n": 4267, "conversions": 1788, "rate": 41.9}, "treatment": {"n": 4267, "conversions": 1887, "rate": 44.22}, "lift_abs": 2.32, "lift_rel": 5.5, "ci_low": 0.22, "ci_high": 4.42, "p_value": 0.03044, "significant": true, "guardrail_aov": {"control": 1660.5, "treatment": 1647.28, "p_value": 0.6263, "breached": false}, "guardrail_checkout_purchase": {"control": 58.0, "treatment": 57.92, "p_value": 0.9632, "breached": false}, "recommendation": "SHIP"}};
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('view-' + t.dataset.view).classList.add('active');
+}));
+
+const STAGE_LABELS = ['Visit','Product View','Add to Cart','Checkout Start','Purchase'];
+let chartSegConv, chartSegDrop, chartAB;
+
+const segDim = document.getElementById('segDim');
+const segValue = document.getElementById('segValue');
+
+function populateSegValue() {
+  const dim = segDim.value;
+  if (dim === 'overall') { segValue.style.display = 'none'; renderFunnel(); return; }
+  segValue.style.display = 'inline-block';
+  const rows = DATA.segments[dim];
+  segValue.innerHTML = rows.map(r => `<option value="${r[dim]}">${r[dim]}</option>`).join('');
+  renderFunnel();
+}
+
+function currentFunnelRow() {
+  const dim = segDim.value;
+  if (dim === 'overall') {
+    const o = DATA.overall_funnel;
+    return { visited: o[0].users, viewed_product: o[1].users, added_to_cart: o[2].users, started_checkout: o[3].users, purchased: o[4].users };
+  }
+  const rows = DATA.segments[dim];
+  return rows.find(r => r[dim] === segValue.value) || rows[0];
+}
+
+function renderFunnel() {
+  const row = currentFunnelRow();
+  const counts = [row.visited, row.viewed_product, row.added_to_cart, row.started_checkout, row.purchased];
+  const kpis = document.getElementById('funnelKpis');
+  kpis.innerHTML = `
+    <div class="kpi"><div class="label">Sessions</div><div class="value">${counts[0].toLocaleString()}</div></div>
+    <div class="kpi"><div class="label">Session&rarr;Purchase</div><div class="value">${(counts[4]/counts[0]*100).toFixed(2)}%</div></div>
+    <div class="kpi"><div class="label">View&rarr;Cart</div><div class="value">${(counts[2]/counts[1]*100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="label">Cart&rarr;Checkout</div><div class="value">${(counts[3]/counts[2]*100).toFixed(1)}%</div></div>
+    <div class="kpi"><div class="label">Checkout&rarr;Purchase</div><div class="value">${(counts[4]/counts[3]*100).toFixed(1)}%</div></div>
+  `;
+  const bars = document.getElementById('funnelBars');
+  bars.innerHTML = counts.map((c, i) => {
+    const pctOfTotal = (c / counts[0] * 100);
+    const pctPrev = i === 0 ? 100 : (c / counts[i-1] * 100);
+    return `<div class="funnel-bar">
+      <div class="stagelabel">${STAGE_LABELS[i]}</div>
+      <div class="barwrap"><div class="barfill" style="width:${Math.max(pctOfTotal,4)}%">${c.toLocaleString()}</div></div>
+      <div class="pct">${pctOfTotal.toFixed(1)}% of total ${i>0 ? '('+pctPrev.toFixed(1)+'% of prev)' : ''}</div>
+    </div>`;
+  }).join('');
+
+  renderSegCharts();
+}
+
+function renderSegCharts() {
+  const dims = ['device','region','user_type','channel'];
+  const labels = [], convRates = [], cartToCheckout = [], checkoutToPurchase = [];
+  dims.forEach(dim => {
+    DATA.segments[dim].forEach(r => {
+      labels.push(r[dim]);
+      convRates.push((r.purchased / r.visited * 100));
+      cartToCheckout.push(r.cart_to_checkout_pct);
+      checkoutToPurchase.push(r.checkout_to_purchase_pct);
+    });
+  });
+
+  if (chartSegConv) chartSegConv.destroy();
+  chartSegConv = new Chart(document.getElementById('chartSegConv'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Session->Purchase %', data: convRates, backgroundColor: '#3ecf8e' }] },
+    options: { plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#93a3b3', maxRotation:60, minRotation:60, font:{size:9}}}, y:{ticks:{color:'#93a3b3'}} } }
+  });
+
+  if (chartSegDrop) chartSegDrop.destroy();
+  chartSegDrop = new Chart(document.getElementById('chartSegDrop'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Cart->Checkout %', data: cartToCheckout, backgroundColor: '#4f8ff7' },
+      { label: 'Checkout->Purchase %', data: checkoutToPurchase, backgroundColor: '#f0a63a' },
+    ]},
+    options: { plugins:{legend:{labels:{color:'#e8edf2'}}}, scales:{ x:{ticks:{color:'#93a3b3', maxRotation:60, minRotation:60, font:{size:9}}}, y:{ticks:{color:'#93a3b3'}} } }
+  });
+}
+
+segDim.addEventListener('change', populateSegValue);
+segValue.addEventListener('change', renderFunnel);
+populateSegValue();
+
+// ---- A/B test view ----
+function renderAB() {
+  const ab = DATA.ab_test;
+  const kpis = document.getElementById('abKpis');
+  kpis.innerHTML = `
+    <div class="kpi"><div class="label">Control Rate</div><div class="value">${ab.control.rate.toFixed(2)}%</div></div>
+    <div class="kpi"><div class="label">Treatment Rate</div><div class="value">${ab.treatment.rate.toFixed(2)}%</div></div>
+    <div class="kpi"><div class="label">Absolute Lift</div><div class="value">+${ab.lift_abs.toFixed(2)}pp</div></div>
+    <div class="kpi"><div class="label">p-value</div><div class="value ${ab.significant ? 'badge-sig' : ''}">${ab.p_value.toFixed(4)}</div></div>
+    <div class="kpi"><div class="label">95% CI (lift)</div><div class="value" style="font-size:14px;">[${ab.ci_low.toFixed(2)}, ${ab.ci_high.toFixed(2)}]pp</div></div>
+  `;
+
+  chartAB = new Chart(document.getElementById('chartAB'), {
+    type: 'bar',
+    data: {
+      labels: ['Control', 'Treatment'],
+      datasets: [{ label: 'Cart->Checkout Rate %', data: [ab.control.rate, ab.treatment.rate],
+        backgroundColor: ['#4f8ff7', '#3ecf8e'] }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{ y:{ticks:{color:'#93a3b3'}, suggestedMin:35, suggestedMax:50}, x:{ticks:{color:'#93a3b3'}} } }
+  });
+
+  const gTable = document.getElementById('guardrailTable');
+  gTable.innerHTML = `
+    <tr><td>Avg Order Value (Rs.)</td><td>${ab.guardrail_aov.control.toFixed(2)}</td><td>${ab.guardrail_aov.treatment.toFixed(2)}</td><td>${ab.guardrail_aov.p_value.toFixed(4)}</td><td>${ab.guardrail_aov.breached ? 'BREACHED' : 'OK'}</td></tr>
+    <tr><td>Checkout->Purchase %</td><td>${ab.guardrail_checkout_purchase.control.toFixed(2)}</td><td>${ab.guardrail_checkout_purchase.treatment.toFixed(2)}</td><td>${ab.guardrail_checkout_purchase.p_value.toFixed(4)}</td><td>${ab.guardrail_checkout_purchase.breached ? 'BREACHED' : 'OK'}</td></tr>
+  `;
+  document.getElementById('recPill').textContent = ab.recommendation;
+  document.getElementById('recText').textContent =
+    `Primary metric lift is statistically significant (p=${ab.p_value.toFixed(4)} < 0.05) and both guardrails held steady (no significant change), so this passes the ship bar.`;
+}
+renderAB();
+</script>
+</body>
+</html>

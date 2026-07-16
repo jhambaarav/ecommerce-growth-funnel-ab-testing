@@ -1,0 +1,7 @@
+channel,visited,viewed_product,added_to_cart,started_checkout,purchased,session_to_purchase_pct,cart_to_checkout_pct,checkout_to_purchase_pct
+Direct,6575,4871,1733,729,450,6.84,42.07,61.73
+Referral,4748,3468,1229,522,303,6.38,42.47,58.05
+Push Notification,3835,2792,981,392,240,6.26,39.96,61.22
+Organic,13247,9681,3436,1404,816,6.16,40.86,58.12
+Paid Search,10372,7576,2688,1116,629,6.06,41.52,56.36
+Paid Social,8425,6092,2139,869,508,6.03,40.63,58.46

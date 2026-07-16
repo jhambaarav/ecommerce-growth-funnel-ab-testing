@@ -1,0 +1,14 @@
+A/B TEST DESIGN: H3 Cart Page Trust Badges + Delivery Estimate
+=================================================================
+Control:    current cart page
+Treatment:  cart page + trust badges + delivery-date estimate
+Randomization unit: user (persistent assignment for the test window)
+Success metric: cart -> checkout-start conversion rate
+Guardrail metrics: Average Order Value, checkout -> purchase completion rate
+
+Baseline (p1): 41.23%
+MDE: +3.0pp -> target p2 = 44.23%
+Alpha: 0.05 (two-sided) | Power: 0.8
+Effect size (Cohen's h): -0.0607
+Required N per group: 4,267 | Total: 8,534
+Estimated runtime at observed traffic: ~6.3 weeks

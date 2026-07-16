@@ -1,0 +1,9 @@
+region,visited,viewed_product,added_to_cart,started_checkout,purchased,session_to_purchase_pct,cart_to_checkout_pct,checkout_to_purchase_pct
+Chennai,4031,2905,1067,469,289,7.17,43.96,61.62
+Pune,4137,3012,1078,454,272,6.57,42.12,59.91
+Tier-2/3 Cities,8560,6231,2212,928,560,6.54,41.95,60.34
+Bangalore,6681,4897,1763,715,423,6.33,40.56,59.16
+Mumbai,7306,5330,1885,762,442,6.05,40.42,58.01
+Kolkata,4179,3066,1062,438,248,5.93,41.24,56.62
+Delhi NCR,7557,5527,1947,773,446,5.9,39.7,57.7
+Hyderabad,4751,3512,1192,493,266,5.6,41.36,53.96

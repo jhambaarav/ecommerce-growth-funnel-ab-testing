@@ -1,0 +1,31 @@
+======================================================================
+PRIMARY METRIC: Cart -> Checkout-Start Conversion Rate
+======================================================================
+Control:    n=4,267, conversions=1,788, rate=41.90%
+Treatment:  n=4,267, conversions=1,887, rate=44.22%
+Absolute lift: +2.32pp | Relative lift: +5.5%
+95% CI on absolute lift: [0.22pp, 4.42pp]
+Two-proportion z-test: z=2.164, p-value=0.03044
+Chi-square cross-check: chi2=4.684, p-value=0.03044
+Statistically significant at alpha=0.05? YES
+
+======================================================================
+GUARDRAIL 1: Average Order Value (Welch's t-test)
+======================================================================
+Control AOV:   n=1037, mean=Rs.1660.50, sd=Rs.628.72
+Treatment AOV: n=1093, mean=Rs.1647.28, sd=Rs.623.66
+Difference: Rs.-13.22 | Welch t-test: t=-0.487, p-value=0.6263
+Guardrail breached (AOV significantly changed)? No - AOV held steady
+
+======================================================================
+GUARDRAIL 2: Checkout-Start -> Purchase completion rate
+======================================================================
+Control checkout->purchase:   58.00% (n=1788)
+Treatment checkout->purchase: 57.92% (n=1887)
+z=-0.046, p-value=0.9632
+Guardrail breached? No - held steady
+
+======================================================================
+RECOMMENDATION
+======================================================================
+SHIP. Primary metric shows a statistically significant, positive lift (+2.32pp, +5.5% relative, p=0.0304 < 0.05), and neither guardrail metric moved significantly - no evidence the redesign is trading a checkout-rate win for a hidden cost elsewhere.
